@@ -141,14 +141,12 @@ public class Core : ISdkEventHandler
                 _coreStatChanging = false;
 
                 startSdkCoreSqlOnly(sdkConnectionString);
-                Console.WriteLine($"Connection string: {sdkConnectionString}");
 
                 var rabbitmqHost = _sdkCore.GetSdkSetting(Settings.rabbitMqHost).GetAwaiter().GetResult();
                 Console.WriteLine($"rabbitmqHost: {rabbitmqHost}");
                 var rabbitMqUser = _sdkCore.GetSdkSetting(Settings.rabbitMqUser).GetAwaiter().GetResult();
                 Console.WriteLine($"rabbitMqUser: {rabbitMqUser}");
                 var rabbitMqPassword = _sdkCore.GetSdkSetting(Settings.rabbitMqPassword).GetAwaiter().GetResult();
-                Console.WriteLine($"rabbitMqPassword: {rabbitMqPassword}");
 
                 string temp = _dbContext.PluginConfigurationValues
                     .SingleOrDefault(x => x.Name == "OuterInnerResourceSettings:MaxParallelism")?.Value;
