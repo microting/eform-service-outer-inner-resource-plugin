@@ -24,6 +24,7 @@ using Castle.MicroKernel.SubSystems.Configuration;
 using Castle.Windsor;
 using Rebus.Config;
 using Rebus.Logging;
+using Rebus.Retry.Simple;
 
 namespace ServiceOuterInnerResourcePlugin.Installers;
 
@@ -51,18 +52,27 @@ public class RebusInstaller: IWindsorInstaller
 
     public void Install(IWindsorContainer container, IConfigurationStore store)
     {
-        Console.WriteLine($"rabbitMqUser: {_rabbitMqUser}");
-        Console.WriteLine($"rabbitMqPassword: {_rabbitMqPassword}");
-        Console.WriteLine($"rabbitMqHost: {_rabbitMqHost}");
+        LogStartup();
         Configure.With(new CastleWindsorContainerAdapter(container))
             .Logging(l => l.ColoredConsole(LogLevel.Info))
-            .Transport(t => t.UseRabbitMq($"amqp://{_rabbitMqUser}:{_rabbitMqPassword}@{_rabbitMqHost}", $"{_customerNo}-eform-service-outer-inner-resource-plugin"))
-            .Options(o =>
-            {
-                o.SetMaxParallelism(_maxParallelism);
-                o.SetNumberOfWorkers(_numberOfWorkers);
-            })
+            .Transport(t => t.UseRabbitMq(ConnectionUrl(), RebusQueueNames.InputQueue(_customerNo)))
+            .Options(o => ConfigureOptions(o, _customerNo, _maxParallelism, _numberOfWorkers))
             .Start();
+    }
 
+    /// <summary>Logs host and user only. The password must never be written anywhere.</summary>
+    public void LogStartup()
+    {
+        Console.WriteLine($"rabbitMqUser: {_rabbitMqUser}");
+        Console.WriteLine($"rabbitMqHost: {_rabbitMqHost}");
+    }
+
+    private string ConnectionUrl() => $"amqp://{_rabbitMqUser}:{_rabbitMqPassword}@{_rabbitMqHost}";
+
+    public static void ConfigureOptions(OptionsConfigurer o, string customerNo, int maxParallelism, int numberOfWorkers)
+    {
+        o.RetryStrategy(errorQueueName: RebusQueueNames.ErrorQueue(customerNo));
+        o.SetMaxParallelism(maxParallelism);
+        o.SetNumberOfWorkers(numberOfWorkers);
     }
 }
